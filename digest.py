@@ -359,6 +359,11 @@ def val_loss(model, tok, val_pairs, ctx, device, n_batches=8, batch=8, seed=1):
 def train_chunk(ckpt_path, corpus_path, steps, batch_size=16, lr=3e-4,
                 total_steps=100000, device="cpu", seed=0):
     torch.manual_seed(seed)
+    if os.path.exists(ckpt_path):
+        _, _, start, prev_val = load_checkpoint(ckpt_path, device)
+        if start >= total_steps:
+            print(f"TRAINING COMPLETE: {start}/{total_steps} steps - nothing to do")
+            return
     pairs = load_pairs(corpus_path)
     if len(pairs) < 200:
         print(f"corpus too small ({len(pairs)} pairs) - skipping chunk")
@@ -366,7 +371,7 @@ def train_chunk(ckpt_path, corpus_path, steps, batch_size=16, lr=3e-4,
     val_pairs = [p for i, p in enumerate(pairs) if i % 50 == 0]
     train_pairs = [p for i, p in enumerate(pairs) if i % 50 != 0]
     if os.path.exists(ckpt_path):
-        model, tok, start, prev_val = load_checkpoint(ckpt_path, device)
+        model, tok = load_checkpoint(ckpt_path, device)[:2]
         print(f"resumed at step {start} (prev val loss {prev_val})")
     else:
         tok = BPETokenizer()
@@ -377,6 +382,7 @@ def train_chunk(ckpt_path, corpus_path, steps, batch_size=16, lr=3e-4,
         model = TinySumLM(cfg).to(device)
         start = 0
         print(f"fresh model: {model.num_params()/1e6:.2f}M params, vocab {tok.vocab_size}")
+    steps = min(steps, total_steps - start)
     model.train()
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.01)
     rng = random.Random(seed + start)

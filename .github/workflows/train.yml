@@ -42,9 +42,23 @@ jobs:
         run: python3 build_corpus.py --out data/corpus.jsonl
 
       - name: Train chunk
-        run: python3 digest.py train --steps 4000 --corpus data/corpus.jsonl --ckpt checkpoints/go_v1.pt
+        id: train
+        run: |
+          if [ -f checkpoints/go_v1.pt ]; then
+            cur=$(python3 -c "import torch; print(torch.load('checkpoints/go_v1.pt', map_location='cpu', weights_only=False)['steps_done'])")
+          else
+            cur=0
+          fi
+          if [ "$cur" -ge 100000 ]; then
+            echo "trained=false" >> "$GITHUB_OUTPUT"
+            echo "target already reached ($cur/100000) - nothing to do"
+          else
+            python3 digest.py train --steps 4000 --corpus data/corpus.jsonl --ckpt checkpoints/go_v1.pt
+            echo "trained=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Publish checkpoint + corpus
+        if: steps.train.outputs.trained == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -54,6 +68,7 @@ jobs:
           gh release upload training checkpoints/go_v1.pt data/corpus.jsonl.gz --clobber -R "$GITHUB_REPOSITORY"
 
       - name: Commit progress
+        if: steps.train.outputs.trained == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

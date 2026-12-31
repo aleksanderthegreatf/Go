@@ -194,6 +194,25 @@ def test_train_chunk_smoke(tok, tmp_path):
     assert v > 0
 
 
+def test_train_stops_exactly_at_total(tmp_path):
+    pairs_path = str(tmp_path / "c.jsonl")
+    for i in range(250):
+        with open(pairs_path, "a") as f:
+            f.write(json.dumps({"article": f"Study {i}: rover drills rocks. " * 6,
+                                "summary": f"Rocker study {i}."}) + "\n")
+    torch.manual_seed(0)
+    ckpt = str(tmp_path / "clamp.pt")
+    train_chunk(ckpt, pairs_path, steps=98, total_steps=100)
+    _, _, steps, _ = load_checkpoint(ckpt)
+    assert steps == 98
+    train_chunk(ckpt, pairs_path, steps=4000, total_steps=100)
+    _, _, steps, _ = load_checkpoint(ckpt)
+    assert steps == 100, "must clamp to total, never overshoot"
+    train_chunk(ckpt, pairs_path, steps=4000, total_steps=100)
+    _, _, steps, _ = load_checkpoint(ckpt)
+    assert steps == 100, "target reached: further runs are no-ops"
+
+
 # ---------- phys.org search ----------
 FIXDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 
