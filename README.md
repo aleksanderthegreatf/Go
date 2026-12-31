@@ -7,7 +7,8 @@ embeddings, byte-level BPE), PyTorch.
 - **Model**: d_model 224, 6 layers, 8 heads, FFN 896, vocab 8,258, ctx 512
 - **Corpus**: (article → summary) pairs — Phys.org news (scraped under the
   site's stated bot policy, 1 req/s) and Wikipedia ledes
-- **Training**: GitHub Actions every 6h, 4,000 steps per chunk, 100,000 total;
+- **Training**: GitHub Actions daily at 10:00 Sydney (23:00 UTC on AEDT;
+  00:00 UTC on AEST after April), 4,000 steps per chunk, 100,000 total;
   loss only on summary tokens; checkpoints attach to the `training` release
 - **Serving**: `serve.py` — GET / (paste page), POST /summarize, and
   POST /ask which searches phys.org and digests the headlines; KV-cached

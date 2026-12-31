@@ -1,7 +1,9 @@
 name: train
 on:
   schedule:
-    - cron: "0 */6 * * *"
+    # 23:00 UTC = 10:00 Sydney during AEDT (UTC+11, ~Oct-Apr).
+    # When Sydney returns to AEST (UTC+10) in April, change to "0 0 * * *".
+    - cron: "0 23 * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,7 +15,7 @@ concurrency:
 jobs:
   train:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
