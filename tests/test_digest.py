@@ -279,7 +279,11 @@ def test_serve_endpoints(model, tok, tmp_path):
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=10) as r:
             assert r.status == 200 and b"Digest" in r.read()
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=10) as r:
-            assert json.load(r)["model"] is True
+            assert r.status == 200 and r.read() == b"ok"
+        req_ua = urllib.request.Request(f"http://127.0.0.1:{port}/")
+        req_ua.add_header("User-Agent", "cron-job.org")
+        with urllib.request.urlopen(req_ua, timeout=10) as r:
+            assert r.read() == b"ok"
         req = urllib.request.Request(
             f"http://127.0.0.1:{port}/summarize",
             data=json.dumps({"text": "Astronomers found water vapor on a distant planet. " * 8}).encode(),

@@ -8,6 +8,7 @@ proxy timeout.
 import gc
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -29,6 +30,7 @@ CKPT = os.environ.get("CKPT", "checkpoints/go_v1.pt")
 MAX_SUMMARY_TOKENS = int(os.environ.get("MAX_SUMMARY_TOKENS", "64"))
 REPLY_BUDGET_S = float(os.environ.get("REPLY_BUDGET_S", "8"))
 MAX_BODY_BYTES = 1_048_576
+PING_UA = re.compile(r"cron|uptime|monitor|ping|health", re.IGNORECASE)
 
 PAGE = """<!doctype html><html><head><meta charset="utf-8">
 <title>Digest - science news summarizer</title>
@@ -94,10 +96,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     def do_GET(self):
+        if self.path == "/health" or PING_UA.search(self.headers.get("User-Agent", "")):
+            return self._send(200, "ok", ctype="text/plain")
         if self.path == "/":
             self._send(200, PAGE.encode(), "text/html; charset=utf-8")
-        elif self.path == "/health":
-            self._send(200, {"status": "ok", "model": model is not None})
         else:
             self._send(404, {"error": "not found"})
 
